@@ -1,0 +1,11 @@
+node_modules/
+data/
+uploads/
+.agent/
+_agents/
+_bmad/
+_bmad-output/
+design-artifacts/
+.gemini/
+*.db
+.env

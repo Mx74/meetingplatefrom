@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>meetingplateform — Assistant de Réunion IA</title>
+  <meta name="description" content="Assistant de réunion intelligent — capturez, organisez et synthétisez vos réunions avec l'IA">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <button id="btn-back" class="btn-icon hidden" onclick="app.goBack()" aria-label="Retour">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <h1 class="logo" onclick="app.navigate('list')">
+          <span class="logo-icon">⚡</span>
+          <span class="logo-text">meeting<span class="logo-accent">plateform</span></span>
+        </h1>
+      </div>
+      <div class="header-center">
+        <div class="search-container">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" id="global-search" class="search-input" placeholder="Rechercher partout..." autocomplete="off"
+            oninput="app.handleSearch(this.value)"
+            onkeydown="if(event.key==='Escape'){this.value='';app.closeSearch()}">
+          <div id="search-results" class="search-results hidden">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="btn-icon" onclick="app.showSettings()" title="Paramètres" id="btn-settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span id="settings-dot" class="settings-dot hidden"></span>
+        </button>
+        <div class="user-badge" id="user-badge">
+          <input type="text" id="username-input" class="username-input" placeholder="Votre nom" value="Max" maxlength="20">
+        </div>
+      </div>
+    </header>
+
+    <!-- Views -->
+    <main id="main-content">
+      <!-- Meeting List View -->
+      <section id="view-list" class="view active">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title">Mes Réunions</h2>
+            <p class="view-subtitle">Organisez, capturez, synthétisez</p>
+          </div>
+          <button class="btn btn-primary btn-glow" onclick="app.showCreateModal()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+            Nouvelle réunion
+          </button>
+        </div>
+        <div id="meetings-grid" class="meetings-grid">
+          <!-- Populated by JS -->
+        </div>
+        <div id="empty-state" class="empty-state hidden">
+          <div class="empty-icon">📋</div>
+          <h3>Aucune réunion</h3>
+          <p>Créez votre première réunion pour commencer</p>
+        </div>
+      </section>
+
+      <!-- Meeting Detail View -->
+      <section id="view-meeting" class="view">
+        <div class="meeting-header-bar">
+          <div class="meeting-meta">
+            <h2 id="meeting-title" class="meeting-title"></h2>
+            <div class="meeting-info">
+              <span id="meeting-date" class="badge badge-date"></span>
+              <span id="meeting-status" class="badge"></span>
+            </div>
+          </div>
+          <div class="meeting-actions">
+            <button class="btn btn-secondary" onclick="app.showAddAgendaModal()" id="btn-add-agenda">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+              Point
+            </button>
+            <button class="btn btn-accent" onclick="app.synthesizeMeeting()" id="btn-synthesize-all">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              Synthèse IA
+            </button>
+          </div>
+        </div>
+
+        <!-- Meeting Summary (if exists) -->
+        <div id="meeting-summary-section" class="summary-section hidden">
+          <div class="summary-card">
+            <div class="summary-header">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              <h3>Synthèse IA</h3>
+            </div>
+            <div id="meeting-summary-content" class="summary-content markdown"></div>
+          </div>
+        </div>
+
+        <!-- Agenda Items (navigable list) -->
+        <div id="agenda-container" class="agenda-container">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- Agenda Item Detail View -->
+      <section id="view-agenda" class="view">
+        <div class="breadcrumb" id="agenda-breadcrumb">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="meeting-header-bar">
+          <div class="meeting-meta">
+            <h2 id="agenda-detail-title" class="meeting-title"></h2>
+            <div id="agenda-detail-notes" class="agenda-detail-notes"></div>
+          </div>
+          <div class="meeting-actions">
+            <button class="btn btn-secondary" onclick="app.showAddSubPointModal()" id="btn-add-subpoint">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+              Sous-point
+            </button>
+            <button class="btn btn-accent" onclick="app.synthesizeCurrentAgenda()" id="btn-synthesize-agenda">
+              ⚡ Synthèse IA
+            </button>
+          </div>
+        </div>
+
+        <!-- Sub-points list -->
+        <div id="subpoints-container" class="agenda-container"></div>
+
+        <!-- AI Summary -->
+        <div id="agenda-detail-summary" class="agenda-summary hidden"></div>
+
+        <!-- Entries feed -->
+        <div id="agenda-detail-feed" class="entries-feed"></div>
+
+        <!-- Capture bar -->
+        <div id="agenda-detail-capture" class="capture-bar">
+          <div class="capture-input-wrap">
+            <textarea class="capture-input" id="agenda-detail-input" placeholder="Ajoutez une note..." rows="1"
+              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();app.addTextEntryToCurrentAgenda()}"></textarea>
+          </div>
+          <div class="capture-actions">
+            <button class="capture-btn" onclick="app.toggleRecordingAgenda()" title="Enregistrer audio" id="rec-btn-agenda">🎙️</button>
+            <button class="capture-btn" onclick="app.toggleListeningAgenda()" title="Dictée vocale" id="listen-btn-agenda">🗣️</button>
+            <button class="capture-btn" onclick="document.getElementById('file-agenda-detail').click()" title="Ajouter photo">📷</button>
+            <input type="file" id="file-agenda-detail" accept="image/*" class="hidden" onchange="app.uploadFileAgenda(this)">
+            <button class="capture-btn capture-btn-send" onclick="app.addTextEntryToCurrentAgenda()" title="Envoyer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Create Meeting Modal -->
+    <div id="modal-create" class="modal-overlay hidden">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>Nouvelle Réunion</h3>
+          <button class="btn-icon" onclick="app.closeModals()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <form id="form-create" onsubmit="app.createMeeting(event)">
+          <div class="form-group">
+            <label for="new-title">Titre</label>
+            <input type="text" id="new-title" required placeholder="Ex: Point hebdomadaire équipe" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="new-date">Date</label>
+            <input type="date" id="new-date" required>
+          </div>
+          <div class="form-group">
+            <label for="new-description">Description <span class="optional">(optionnel)</span></label>
+            <textarea id="new-description" rows="2" placeholder="Contexte ou objectif de la réunion"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Ordre du jour</label>
+            <div id="agenda-builder" class="agenda-builder">
+              <!-- Agenda items added here -->
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="app.addAgendaField()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+              Ajouter un point
+            </button>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" onclick="app.closeModals()">Annuler</button>
+            <button type="submit" class="btn btn-primary">Créer la réunion</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Add Agenda Item Modal -->
+    <div id="modal-agenda" class="modal-overlay hidden">
+      <div class="modal modal-sm">
+        <div class="modal-header">
+          <h3>Nouveau point</h3>
+          <button class="btn-icon" onclick="app.closeModals()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <form onsubmit="app.addAgendaItem(event)">
+          <div class="form-group">
+            <label for="agenda-title">Titre du point</label>
+            <input type="text" id="agenda-title" required placeholder="Ex: Budget Q2" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="agenda-notes">Notes préliminaires <span class="optional">(optionnel)</span></label>
+            <textarea id="agenda-notes" rows="2" placeholder="Contexte ou questions à aborder"></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" onclick="app.closeModals()">Annuler</button>
+            <button type="submit" class="btn btn-primary">Ajouter</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="modal-settings" class="modal-overlay hidden">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>⚙️ Paramètres</h3>
+          <button class="btn-icon" onclick="app.closeModals()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="settings-section">
+          <h4 class="settings-section-title">🤖 Intelligence Artificielle</h4>
+          <p class="settings-desc">Connectez votre clé API Google Gemini pour activer la transcription, la synthèse et le reformatage IA.</p>
+
+          <div class="settings-status" id="gemini-status">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="form-group">
+            <label for="settings-api-key">Clé API Gemini</label>
+            <input type="password" id="settings-api-key" placeholder="AIzaSy..." autocomplete="off" class="settings-input">
+          </div>
+
+          <div class="form-group">
+            <label for="settings-model">Modèle IA</label>
+            <select id="settings-model" class="settings-input">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+
+          <div class="settings-actions">
+            <button class="btn btn-primary" onclick="app.saveApiKey()" id="btn-save-key">
+              💾 Enregistrer
+            </button>
+            <button class="btn btn-secondary" onclick="app.testGemini()" id="btn-test-gemini">
+              🧪 Tester la connexion
+            </button>
+          </div>
+
+          <div id="gemini-test-result" class="settings-test-result hidden"></div>
+
+          <div class="settings-help">
+            <p>📌 <strong>Pas encore de clé ?</strong></p>
+            <p>Obtenez-en une gratuitement sur <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio →</a></p>
+            <ol>
+              <li>Connectez-vous avec votre compte Google</li>
+              <li>Cliquez sur <strong>"Create API Key"</strong></li>
+              <li>Copiez la clé et collez-la ci-dessus</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
